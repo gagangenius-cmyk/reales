@@ -10,6 +10,7 @@ import { createUnit, listUnits } from "./inventory";
 import { normalizeEmail, normalizePhone } from "./normalize";
 import { plain } from "./scope";
 import { ConflictError, NotFoundError, withUow } from "./uow";
+import { dubaiDay } from "./time";
 
 export const MAX_IMPORT_ROWS = 5000;
 export const MAX_IMPORT_BYTES = 2 * 1024 * 1024;
@@ -237,7 +238,7 @@ export async function exportCsv(sq: Sequelize, ctx: RequestContext, kind: Export
   const rows = await spec.load(sq, ctx);
   const flat = rows.map((r: any) => Object.fromEntries(spec.columns.map((c) => [c, r[camel(c)] ?? r[c]])));
   await withUow(sq, ctx, async (u) => { await u.audit({ action: "export.csv", entityType: kind, entityId: ctx.tenantId, after: { rows: rows.length } }); });
-  return { filename: `${kind}-${new Date().toISOString().slice(0, 10)}.csv`, csv: toCsv(spec.columns, flat), rows: rows.length };
+  return { filename: `${kind}-${dubaiDay()}.csv`, csv: toCsv(spec.columns, flat), rows: rows.length };
 }
 
 void plain; void snake;

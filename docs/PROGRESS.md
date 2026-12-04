@@ -415,3 +415,29 @@ Gap analysis against the Laravel migration prompt (`LARAVEL_MIGRATION_PROMPT.md`
 - API-key calls bypass the browser Origin check by design (bearer) and share the per-tenant rate limit; there is no per-key rate limit yet. Webhook payloads are the raw domain events, with no per-field redaction.
 - The column chooser acts on the first table in the page; the board view has no table.
 - Browser walkthrough of the new screens has not been done.
+
+## UAE readiness pass (migration 074)
+
+First run of the **whole** database suite against MySQL 8.4 (portable server, no Docker), including the pass-4 suites that had never run. Result: all 56 database files and 55 unit tests pass, typecheck and production build pass.
+
+Fixed:
+- **`npm run typecheck` broke the build.** It ran `tsc -b --noEmit false`, which wrote a `.js` file beside every `.ts` source (349 files). Next.js then picked up the emitted `apps/web/next.config.js` instead of `next.config.ts` and failed on `__dirname`. The script is now `tsc --noEmit -p tsconfig.json`. `*.tsbuildinfo` is no longer tracked.
+- **"Today" was a UTC date in compliance-critical code.** Between 00:00 and 04:00 Gulf time the listing publication gate, KYC expiry, lease and rent sweeps, regulatory rule lookup, listing expiry and others still saw yesterday. So an expired Trakheesi permit or KYC passed for four hours, and due dates were a day out. Everything now uses `dubaiDay()` (`packages/domain/src/time.ts`, UTC+4, no DST).
+- **The calendar showed UTC clock times.** A 10:00 viewing showed as 06:00, and early-morning events sat on the previous day. The calendar now groups events and shows times in Gulf time.
+- **Phone numbers:** `+971 050 …` (trunk 0 kept) and `50 123 4567` (no trunk 0) now normalise to E.164.
+- **Tax invoices:** new Finance settings for legal name, **VAT TRN** (15 digits, validated) and address (new `text` setting type). Invoices now have a PDF (`GET /api/v1/invoices/:id/pdf`, link and "Save to documents" on /finance). It is titled "Tax Invoice" with the supplier TRN, number, issue date, per-line VAT rate and amount, and totals. Without a TRN it is titled "Invoice" and says why. Drafts and void invoices are watermarked.
+- **Tenant isolation:** `webhook_deliveries.endpoint_id` had no foreign key. Migration 074 adds the `(tenant_id, endpoint_id)` key, after removing any rows that would break it. The schema guard now treats unique indexes scoped by a tenant-composite FK as tenant-scoped. It documents the two random-token lookups (`api_keys.key_prefix`, `connected_accounts.channel_id`) as global by design.
+- `tests/assistant.test.ts` was stale: it turned Listings off while Photoshoots and Claims, added later, still depended on it.
+
+Second part (migration 075):
+- **Customer TRN:** contacts have an optional VAT TRN (15 digits, validated). It is on the contact form and contact page, and printed on the tax invoice with the customer address.
+- **Invoices in other currencies:** an invoice not in AED needs `fxRateToAed`, or it is refused. The PDF shows the rate and states the VAT and total in AED.
+- **Invoice and receipt numbers** take the year from the Dubai date. In the first four hours of 1 January they used to get last year.
+- **Arabic in PDFs:** set `PDF_FONT_ARABIC` (and optionally `PDF_FONT_ARABIC_BOLD`) to a font with Arabic and Latin glyphs. Text containing Arabic is then shaped, ordered right-to-left (a simplified bidi in `pdf-bidi.ts`), wrapped on logical word order and right-aligned. Everything else stays in Helvetica. Checked at glyph level with Tahoma: names, addresses, numbers and brackets come out in the right order. Without the font, Arabic still prints as "?".
+- The PDF watermark no longer changes the font size of text that continues onto a new page.
+
+Still open for the UAE market:
+- Most page content is still English. Arabic PDFs need a font deployed and configured; the bidi is simplified (no explicit embedding controls) and has not been checked by an Arabic reader.
+- The seeded DLD, ADREC and ADGM rules and the Ejari and Tawtheeq lease rules are marked illustrative and need sign-off by a UAE compliance specialist. There is no Sharjah, Ajman or RAK jurisdiction yet.
+- Live providers (WhatsApp, SMS, e-mail, e-signature, payment gateway, sanctions/PEP screening, Bayut/Property Finder API, LLM) are adapters and mocks only.
+- `tests/contact-merge` timed out once (130 s against a 90 s limit) when run in a batch on a loaded laptop. It passes alone in 6 s.

@@ -18,12 +18,13 @@ export const contactSchema = z.object({
   allowDuplicate: z.boolean().optional(),
   salutation: z.string().max(20).optional(), gender: z.enum(["male", "female", "other"]).optional(), dateOfBirth: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
   jobTitle: z.string().max(120).optional(), employer: z.string().max(160).optional(), phoneSecondary: z.string().max(40).optional(), whatsapp: z.string().max(40).optional(),
+  vatTrn: z.string().regex(/^[0-9]{15}$/, "A UAE TRN has 15 digits").optional(),
   addressLine: z.string().max(255).optional(), city: z.string().max(80).optional(), country: z.string().max(80).optional(), residency: z.enum(["uae_resident", "non_resident"]).optional(),
   preferredChannel: z.enum(["phone", "whatsapp", "email", "sms"]).optional(), preferredContactTime: z.string().max(60).optional(),
   tags: z.array(z.string().trim().min(1).max(40)).max(20).optional(), notes: z.string().max(5000).optional(),
 }).strict();
 
-const CLEARABLE = ["firstName", "lastName", "companyName", "nationality", "salutation", "gender", "dateOfBirth", "jobTitle", "employer", "addressLine", "city", "country", "residency", "preferredChannel", "preferredContactTime", "notes"] as const;
+const CLEARABLE = ["firstName", "lastName", "companyName", "nationality", "vatTrn", "salutation", "gender", "dateOfBirth", "jobTitle", "employer", "addressLine", "city", "country", "residency", "preferredChannel", "preferredContactTime", "notes"] as const;
 /** Like create, but a clearable field set to null is erased (omitted means unchanged). */
 export const updateContactSchema = contactSchema.omit({ allowDuplicate: true, branchId: true, type: true }).extend(Object.fromEntries(CLEARABLE.map((k) => [k, contactSchema.shape[k].nullable()])) as { [K in (typeof CLEARABLE)[number]]: z.ZodNullable<(typeof contactSchema.shape)[K]> }).strict();
 

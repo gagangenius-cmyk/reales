@@ -7,6 +7,7 @@ import { LEAD_SCOPE } from "./leads";
 import { DEAL_SCOPE } from "./deals";
 import { scopeWhere } from "./scope";
 import { ConflictError, Uow, withUow } from "./uow";
+import { dubaiDay } from "./time";
 
 export type DashboardKind = "sales" | "manager" | "property" | "compliance";
 
@@ -56,8 +57,8 @@ async function manager(u: Uow, ctx: RequestContext) {
 
 async function property(u: Uow, ctx: RequestContext) {
   if (widestScope(ctx, "lease.read") !== "tenant") throw new ConflictError("The property dashboard needs tenant-wide lease access");
-  const today = new Date().toISOString().slice(0, 10);
-  const horizon = new Date(Date.now() + 90 * 86_400_000).toISOString().slice(0, 10);
+  const today = dubaiDay();
+  const horizon = dubaiDay(Date.now() + 90 * 86_400_000);
   const [owned] = await rows(u, "SELECT COUNT(DISTINCT unit_id) c FROM ownerships WHERE tenant_id=:t AND to_date IS NULL");
   const [occupied] = await rows(u, "SELECT COUNT(DISTINCT unit_id) c FROM leases WHERE tenant_id=:t AND status='active' AND starts_on <= :d AND COALESCE(terminated_on, ends_on) >= :d", { d: today });
   const [overdue] = await rows(u, "SELECT COUNT(*) c, COALESCE(SUM(amount - paid_amount),0) s FROM rent_schedules WHERE tenant_id=:t AND status='overdue'");

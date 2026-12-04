@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "npm run dev -w @reales/web",
     "build": "npm run build -w @reales/web",
-    "typecheck": "tsc -b --noEmit false && npm run typecheck -w @reales/web",
+    "typecheck": "tsc --noEmit -p tsconfig.json && npm run typecheck -w @reales/web",
     "test": "vitest run",
     "test:unit": "vitest run -c vitest.unit.config.mts",
     "test:isolation": "vitest run tests/tenant-isolation",

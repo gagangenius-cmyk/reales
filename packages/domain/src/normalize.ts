@@ -15,8 +15,11 @@ export function normalizePhone(raw: string | null | undefined, defaultCountryCod
   if (v.startsWith("00")) v = "+" + v.slice(2);
   if (!v.startsWith("+")) {
     if (/^0\d{8,9}$/.test(v)) v = "+" + defaultCountryCode + v.slice(1); // national format with trunk 0
+    else if (defaultCountryCode === "971" && /^5[024568]\d{7}$/.test(v)) v = "+971" + v; // UAE mobile typed without the trunk 0
     else if (v.startsWith(defaultCountryCode) && v.length >= 11) v = "+" + v;
     else return null;
   }
+  // "+971 050 123 4567": the national trunk 0 kept after the country code is a very common entry mistake in the UAE
+  if (/^\+9710\d{8,9}$/.test(v)) v = "+971" + v.slice(5);
   return /^\+[1-9]\d{7,14}$/.test(v) ? v : null;
 }

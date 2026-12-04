@@ -7,6 +7,7 @@ import { fromMinor, toMinor, vatOf } from "./money";
 import { getPaymentProvider, PaymentWebhookEvent } from "./providers";
 import { plain, scopeWhere, ScopeColumns } from "./scope";
 import { ConflictError, NotFoundError, Uow, withUow } from "./uow";
+import { dubaiDay } from "./time";
 
 export const INVOICE_SCOPE: ScopeColumns = { branch: "branchId" };
 
@@ -29,11 +30,13 @@ export async function nextCounter(u: Uow, tenantId: string, key: string): Promis
 const num = (prefix: string, n: number) => `${prefix}-${String(n).padStart(6, "0")}`;
 
 export interface InvoiceLineInput { description: string; quantity: number; unitPrice: number; vatRate?: number }
-export interface CreateInvoiceInput { contactId: string; dealId?: string; dueDate?: string; currency?: string; lines: InvoiceLineInput[] }
+export interface CreateInvoiceInput { contactId: string; dealId?: string; dueDate?: string; currency?: string; /** Required when currency is not AED: UAE VAT must also be stated in AED. */ fxRateToAed?: number; lines: InvoiceLineInput[] }
 
 export async function createInvoice(sq: Sequelize, ctx: RequestContext, i: CreateInvoiceInput) {
   authorize(ctx, "finance.manage");
   if (!i.lines.length) throw new ConflictError("An invoice needs at least one line");
+  const currency = (i.currency ?? "AED").toUpperCase();
+  if (currency !== "AED" && !(Number(i.fxRateToAed) > 0)) throw new ConflictError("Give the exchange rate to AED: UAE VAT on an invoice in another currency must also be stated in AED");
   return withUow(sq, ctx, async (u) => {
     if (!(await u.repo("Contact").findById(i.contactId, { transaction: u.tx }))) throw new NotFoundError("Contact");
     let branchId: string | null = ctx.membership.branchIds[0] ?? null;
@@ -55,7 +58,7 @@ export async function createInvoice(sq: Sequelize, ctx: RequestContext, i: Creat
     const id = randomUUID();
     const n = await nextCounter(u, ctx.tenantId, "invoice");
     await u.repo("Invoice").create({
-      id, number: num(`INV-${new Date().getUTCFullYear()}`, n), dealId: i.dealId ?? null, contactId: i.contactId, branchId, status: "draft", currency: i.currency ?? "AED",
+      id, number: num(`INV-${dubaiDay().slice(0, 4)}`, n), dealId: i.dealId ?? null, contactId: i.contactId, branchId, status: "draft", currency, fxRateToAed: currency === "AED" ? null : i.fxRateToAed,
       subtotal: fromMinor(subtotal), vatAmount: fromMinor(vat), total: fromMinor(subtotal + vat), dueDate: i.dueDate ?? null, createdBy: ctx.userId,
     }, { transaction: u.tx });
     for (const x of lines) {
@@ -161,7 +164,7 @@ async function finalizeSuccess(u: Uow, ctx: RequestContext, payment: any, receiv
   if (payment.get("invoiceId")) await lockInvoice(u, ctx, payment.get("invoiceId")); // invoice before counters, always
   await u.repo("Payment").updateById(payment.get("id"), { status: "succeeded", receivedAt }, { transaction: u.tx });
   const n = await nextCounter(u, ctx.tenantId, "receipt");
-  await u.repo("Receipt").create({ id: randomUUID(), paymentId: payment.get("id"), number: num(`RCT-${new Date().getUTCFullYear()}`, n), issuedAt: mysqlDate(new Date()) }, { transaction: u.tx });
+  await u.repo("Receipt").create({ id: randomUUID(), paymentId: payment.get("id"), number: num(`RCT-${dubaiDay().slice(0, 4)}`, n), issuedAt: mysqlDate(new Date()) }, { transaction: u.tx });
   if (payment.get("invoiceId")) await allocate(u, ctx, payment, payment.get("invoiceId"), null);
   if (payment.get("milestoneId") && payment.get("dealId")) {
     const m: any = await u.repo("DealMilestone").findById(payment.get("milestoneId"), { transaction: u.tx });

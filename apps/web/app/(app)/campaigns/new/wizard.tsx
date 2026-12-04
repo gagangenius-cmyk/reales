@@ -15,6 +15,8 @@ const STEPS = ["Basics", "Audience", "Message", "Sending", "Review"];
 const CH: [string, string][] = [["whatsapp", "WhatsApp"], ["email", "Email"], ["sms", "SMS"]];
 const cap = "muted text-xs font-medium";
 
+const Lab = ({ t, children, span }: { t: string; children: React.ReactNode; span?: boolean }) => <label className={`flex flex-col gap-1.5 text-sm ${span ? "sm:col-span-2" : ""}`}><span className={cap}>{t}</span>{children}</label>;
+
 export function BroadcastWizard({ setup, projects }: { setup: Setup; projects: { id: string; name: string }[] }) {
   const router = useRouter();
   const [step, setStep] = useState(0);
@@ -97,7 +99,6 @@ export function BroadcastWizard({ setup, projects }: { setup: Setup; projects: {
     router.push(`/campaigns/${c.data.id}`);
   }
 
-  const Lab = ({ t, children, span }: { t: string; children: React.ReactNode; span?: boolean }) => <label className={`flex flex-col gap-1.5 text-sm ${span ? "sm:col-span-2" : ""}`}><span className={cap}>{t}</span>{children}</label>;
 
   return (
     <div className="mx-auto flex max-w-4xl flex-col gap-5">

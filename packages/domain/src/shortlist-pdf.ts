@@ -7,6 +7,7 @@ import { getStorage } from "./storage";
 import { ConflictError, withUow } from "./uow";
 import { mysqlDate } from "@reales/database";
 import { randomUUID } from "node:crypto";
+import { dubaiDay } from "./time";
 
 export interface ShortlistOptions {
   listingIds: string[]; clientName?: string; title?: string; notes?: string; leadId?: string;
@@ -148,7 +149,7 @@ export async function clientListingsPdf(sq: Sequelize, ctx: RequestContext, o: S
     const usr: any = await u.repo("User").findById(ctx.userId, { transaction: u.tx });
     return { agency: t?.name ?? "", me: usr?.get("email") ?? null };
   });
-  const validUntil = o.validityDays ? new Date(Date.now() + o.validityDays * 86_400_000).toISOString().slice(0, 10) : null;
+  const validUntil = o.validityDays ? dubaiDay(Date.now() + o.validityDays * 86_400_000) : null;
   const bytes = await renderShortlist({
     title: o.title?.trim() || "Property shortlist", clientName: o.clientName?.trim() || null, agency, agentLine: me, notes: o.notes?.trim() || null,
     generatedOn: new Date().toLocaleDateString("en-GB", { timeZone: "Asia/Dubai", day: "numeric", month: "long", year: "numeric" }), validUntil, layout, showPrice, accent: /^#[0-9a-fA-F]{6}$/.test(o.accent ?? "") ? o.accent! : "#4f46e5", items,

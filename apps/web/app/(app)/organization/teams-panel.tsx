@@ -26,11 +26,12 @@ export function TeamsPanel({ teams, branches, users, canManage }: { teams: Team[
   const roots = teams.filter((t) => !t.parentTeamId || !byId.has(t.parentTeamId));
   const childrenOf = (id: string) => teams.filter((t) => t.parentTeamId === id);
 
-  const Card = ({ t, depth }: { t: Team; depth: number }) => {
+  // A plain render function, not a component: a component declared in here would be remounted on every render (inputs lose focus)
+  const renderCard = ({ t, depth }: { t: Team; depth: number }) => {
     const draft = adding[t.id] ?? { userId: "", role: "member" };
     const free = users.filter((u) => !t.members.some((m) => m.userId === u.id));
     return (
-      <div style={{ marginLeft: depth * 20 }} className="flex flex-col gap-2">
+      <div key={t.id} style={{ marginLeft: depth * 20 }} className="flex flex-col gap-2">
         <div className="card p-4" style={{ opacity: t.status === "archived" ? 0.6 : 1 }}>
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
@@ -71,7 +72,7 @@ export function TeamsPanel({ teams, branches, users, canManage }: { teams: Team[
             </form>
           )}
         </div>
-        {childrenOf(t.id).map((c) => <Card key={c.id} t={c} depth={depth + 1} />)}
+        {childrenOf(t.id).map((c) => renderCard({ t: c, depth: depth + 1 }))}
       </div>
     );
   };
@@ -86,7 +87,7 @@ export function TeamsPanel({ teams, branches, users, canManage }: { teams: Team[
         </form>
       )}
       {err && <p role="alert" className="err text-sm">{err}</p>}
-      {roots.map((t) => <Card key={t.id} t={t} depth={0} />)}
+      {roots.map((t) => renderCard({ t, depth: 0 }))}
       {teams.length === 0 && <p className="muted text-sm">No teams yet. A team groups agents under a leader so you can set shared targets and see their performance.</p>}
     </div>
   );

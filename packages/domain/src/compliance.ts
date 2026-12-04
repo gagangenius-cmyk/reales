@@ -7,9 +7,10 @@ import { CONTACT_SCOPE } from "./contacts";
 import { registerDealGate } from "./deals";
 import { plain, scopeWhere } from "./scope";
 import { assertSweepAllowed, ConflictError, NotFoundError, Uow, withUow } from "./uow";
+import { dubaiDay } from "./time";
 
-const today = () => new Date().toISOString().slice(0, 10);
-const addDaysIso = (d: string, n: number) => new Date(Date.parse(d) + n * 86_400_000).toISOString().slice(0, 10);
+const today = () => dubaiDay();
+const addDaysIso = (d: string, n: number) => dubaiDay(Date.parse(d) + n * 86_400_000);
 
 /** Tenant setting lookup (JSON value). Compliance thresholds are configuration, not code. */
 export async function tenantSetting<T>(u: Uow, key: string, fallback: T): Promise<T> {

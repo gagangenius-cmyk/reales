@@ -2,6 +2,7 @@ import { QueryTypes, Sequelize } from "sequelize";
 import { mysqlDate, type RequestContext } from "@reales/database";
 import { authorize, can, ForbiddenError, hasPermission } from "@reales/rbac";
 import { ConflictError, NotFoundError, withUow } from "./uow";
+import { dubaiDay } from "./time";
 
 /**
  * Soft delete, restore and purge for the business records that people create and may remove by mistake (see migration 058 for the tables and for what is
@@ -63,7 +64,7 @@ export const TRASH_ENTITIES: Record<string, TrashEntity> = {
   lead_pool: { table: "lead_pools", label: "Lead pool", plural: "Lead pools", title: name(), perm: "pool.manage",
     guard: async (q, id) => ((await q("SELECT COUNT(*) n FROM leads WHERE tenant_id=:t AND pool_id=:id AND status='open' AND assigned_user_id IS NULL AND deleted_at IS NULL", { id }))[0].n > 0 ? "Leads are still waiting in this pool." : null) },
   document: { table: "documents", label: "Document", plural: "Documents", title: "COALESCE(t.title, 'Document')", perm: "document.manage",
-    guard: async (q, id) => { const r = (await q("SELECT retain_until FROM documents WHERE tenant_id=:t AND id=:id", { id }))[0]?.retain_until; return r && String(r).slice(0, 10) > new Date().toISOString().slice(0, 10) ? `This document is retained until ${String(r).slice(0, 10)} by its folder policy and cannot be deleted before then.` : null; } },
+    guard: async (q, id) => { const r = (await q("SELECT retain_until FROM documents WHERE tenant_id=:t AND id=:id", { id }))[0]?.retain_until; return r && String(r).slice(0, 10) > dubaiDay() ? `This document is retained until ${String(r).slice(0, 10)} by its folder policy and cannot be deleted before then.` : null; } },
 };
 
 export const TRASH_KEYS = Object.keys(TRASH_ENTITIES);

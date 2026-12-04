@@ -12,6 +12,7 @@ import { notifyUser } from "./notify";
 import { plain, scopeWhere } from "./scope";
 import { getStorage, scanUpload, storageKeyFor, validateUpload } from "./storage";
 import { ConflictError, NotFoundError, Uow, withUow } from "./uow";
+import { dubaiDay } from "./time";
 
 const ref = (l: any) => ({ ownerUserId: l.get("agentUserId"), branchId: l.get("branchId"), projectId: l.get("projectId") });
 const MAX_PHOTOS = 40;
@@ -349,7 +350,7 @@ export async function refreshListing(sq: Sequelize, ctx: RequestContext, id: str
     authorize(ctx, "listing.manage", ref(l));
     if (!["draft", "published", "unpublished", "expired"].includes(l.get("status"))) throw new ConflictError("Reopen this listing before refreshing it");
     const days = daysOverride ?? (await getSetting<number>(u.sq, ctx.tenantId, "listings.expiry_days"));
-    const expiresOn = new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
+    const expiresOn = dubaiDay(Date.now() + days * 86_400_000);
     await u.repo("Listing").updateById(id, { lastRefreshedAt: new Date(), expiresOn, ...(l.get("status") === "expired" ? { status: "unpublished" } : {}) }, { transaction: u.tx });
     await u.audit({ action: "listing.refreshed", entityType: "listing", entityId: id, after: { expiresOn } });
     return plain(await u.repo("Listing").findById(id, { transaction: u.tx }));
@@ -385,7 +386,7 @@ export async function listingLifecycleSweep(sq: Sequelize, ctx: RequestContext, 
   await withUow(sq, ctx, async (u) => {
     const autoExpire = await getSetting<boolean>(u.sq, ctx.tenantId, "listings.auto_expire");
     const archiveDays = await getSetting<number>(u.sq, ctx.tenantId, "listings.archive_after_days");
-    const day = now.toISOString().slice(0, 10), in7 = new Date(now.getTime() + 7 * 86_400_000).toISOString().slice(0, 10), in14 = new Date(now.getTime() + 14 * 86_400_000).toISOString().slice(0, 10);
+    const day = dubaiDay(now), in7 = dubaiDay(now.getTime() + 7 * 86_400_000), in14 = dubaiDay(now.getTime() + 14 * 86_400_000);
     if (autoExpire) {
       for (const l of (await u.repo("Listing").findAll({ where: { status: "published", expiresOn: { [Op.ne]: null, [Op.lt]: day } }, transaction: u.tx })) as any[]) {
         await unpublishListingInUow(u, ctx, l, "expired: not refreshed in time", "expired");

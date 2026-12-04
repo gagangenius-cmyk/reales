@@ -4,7 +4,7 @@ import { useState } from "react";
 import { errMsg, postJson } from "@/lib/client";
 
 /** Open the generated PDF, or keep a copy in the document store (immutable, hashed, access-controlled). */
-export function PdfActions({ href, kind, id, label }: { href: string; kind: "receipt" | "lease_contract" | "owner_statement" | "offer_letter"; id: string; label: string }) {
+export function PdfActions({ href, kind, id, label }: { href: string; kind: "invoice" | "receipt" | "lease_contract" | "owner_statement" | "offer_letter"; id: string; label: string }) {
   const [state, setState] = useState<string | null>(null);
   async function save() {
     setState("Saving...");

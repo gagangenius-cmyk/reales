@@ -6,6 +6,7 @@ import { LEAD_SCOPE } from "./leads";
 import { LISTING_SCOPE } from "./listings";
 import { scopeWhere } from "./scope";
 import { withUow } from "./uow";
+import { dubaiDay } from "./time";
 
 const DAY = 86_400_000;
 const median = (xs: number[]) => (xs.length ? [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)]! : null);
@@ -76,7 +77,7 @@ export async function leadsOverview(sq: Sequelize, ctx: RequestContext) {
 export async function listingsOverview(sq: Sequelize, ctx: RequestContext) {
   if (!hasPermission(ctx, "listing.read")) throw new ForbiddenError("Missing permission: listing.read");
   return withUow(sq, ctx, async (u) => {
-    const now = Date.now(), today = new Date(now).toISOString().slice(0, 10);
+    const now = Date.now(), today = dubaiDay(now);
     const scope = await scopeWhere(u, ctx, "listing.read", LISTING_SCOPE);
     const listings = (await u.repo("Listing").findAll({ where: scope, order: [["createdAt", "DESC"]], limit: 5000, transaction: u.tx })) as any[];
     const ids = listings.map((l) => l.get("id") as string);
@@ -90,7 +91,7 @@ export async function listingsOverview(sq: Sequelize, ctx: RequestContext) {
     const photos = new Map<string, number>(), plans = new Set<string>();
     for (const m of media) { if (m.kind === "image") photos.set(m.listing_id, Number(m.n)); if (m.kind === "floorplan") plans.add(m.listing_id); }
     const validPermit = new Set(permits.filter((p) => p.status === "valid" && String(p.expires_at) >= today).map((p) => p.listing_id));
-    const expiringPermit = new Set(permits.filter((p) => p.status === "valid" && String(p.expires_at) >= today && String(p.expires_at) <= new Date(now + 30 * DAY).toISOString().slice(0, 10)).map((p) => p.listing_id));
+    const expiringPermit = new Set(permits.filter((p) => p.status === "valid" && String(p.expires_at) >= today && String(p.expires_at) <= dubaiDay(now + 30 * DAY)).map((p) => p.listing_id));
     const R = listings.map((l) => {
       const unit: any = unitBy.get(l.get("unitId")), b: any = unit ? bBy.get(unit.get("buildingId")) : null, id = l.get("id") as string;
       const q = listingQuality(l.get({ plain: true }), photos.get(id) ?? 0, plans.has(id), validPermit.has(id));
@@ -112,7 +113,7 @@ export async function listingsOverview(sq: Sequelize, ctx: RequestContext) {
         noPhotos: R.filter((r) => r.photos === 0 && r.status !== "unpublished").slice(0, 8).map((r) => brief(r, "No photos")),
         noPermit: live.filter((r) => !r.hasPermit).slice(0, 8).map((r) => brief(r, "No valid permit")),
         permitExpiring: live.filter((r) => r.permitExpiring).slice(0, 8).map((r) => brief(r, "Permit expires within 30 days")),
-        expiring: live.filter((r) => r.expiresOn && r.expiresOn <= new Date(now + 7 * DAY).toISOString().slice(0, 10)).slice(0, 8).map((r) => brief(r, `Expires ${r.expiresOn}`)),
+        expiring: live.filter((r) => r.expiresOn && r.expiresOn <= dubaiDay(now + 7 * DAY)).slice(0, 8).map((r) => brief(r, `Expires ${r.expiresOn}`)),
         stale: live.filter((r) => (r.refreshed ?? r.published ?? now) < now - 30 * DAY).slice(0, 8).map((r) => brief(r, "Not refreshed for 30+ days")),
         lowQuality: live.filter((r) => r.quality < 45).slice(0, 8).map((r) => brief(r, `Quality ${r.quality}`)),
       },

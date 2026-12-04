@@ -27,10 +27,10 @@ export default async function Finance() {
         <div className="card overflow-x-auto">
           <h2 className="p-4 pb-2 font-semibold">Invoices</h2>
           <table className="t">
-            <thead><tr><th>Number</th><th>Status</th><th>Due</th><th>Total (incl. VAT)</th></tr></thead>
+            <thead><tr><th>Number</th><th>Status</th><th>Due</th><th>Total (incl. VAT)</th><th></th></tr></thead>
             <tbody>
-              {invoices.map((i) => <tr key={i.id}><td>{i.number}</td><td>{i.status}</td><td>{i.dueDate ?? "-"}</td><td>{money(i.total, i.currency)}</td></tr>)}
-              {invoices.length === 0 && <tr><td colSpan={4} className="muted">No invoices.</td></tr>}
+              {invoices.map((i) => <tr key={i.id}><td>{i.number}</td><td>{i.status}</td><td>{i.dueDate ?? "-"}</td><td>{money(i.total, i.currency)}</td><td><PdfActions href={`/api/v1/invoices/${i.id}/pdf`} kind="invoice" id={i.id} label="Invoice (PDF)" /></td></tr>)}
+              {invoices.length === 0 && <tr><td colSpan={5} className="muted">No invoices.</td></tr>}
             </tbody>
           </table>
         </div>

@@ -8,6 +8,7 @@ import { buildCanonicalListing, publishToPortals } from "./portal-publish";
 import { resolveListingRule } from "./regulatory";
 import { plain, scopeWhere, ScopeColumns } from "./scope";
 import { assertSweepAllowed, ConflictError, NotFoundError, Uow, withUow } from "./uow";
+import { dubaiDay } from "./time";
 
 export const LISTING_SCOPE: ScopeColumns = { owner: "agentUserId", branch: "branchId", project: "projectId" };
 const ref = (l: any) => ({ ownerUserId: l.get("agentUserId"), branchId: l.get("branchId"), projectId: l.get("projectId") });
@@ -23,7 +24,7 @@ export class ListingNotPublishableError extends Error {
   }
 }
 
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => dubaiDay();
 const blank = (v: unknown) => v === null || v === undefined || (typeof v === "string" && !v.trim());
 
 /**
@@ -37,7 +38,7 @@ export async function evaluateListing(u: Uow, listing: any, now = new Date()): P
   const rule = await resolveListingRule(u.sq, jurisdiction, now);
   if (!rule) return { publishable: false, jurisdiction, ruleVersion: null, issues: [{ code: "jurisdiction_unsupported", message: `No publication rules configured for ${jurisdiction}` }] };
   const r = rule.definition;
-  const day = now.toISOString().slice(0, 10);
+  const day = dubaiDay(now);
 
   for (const f of r.requiredListingFields) if (blank(listing.get(f))) issues.push({ code: "field_missing", message: `Listing field "${f}" is required` });
   if (!(Number(listing.get("price")) > 0)) issues.push({ code: "price_invalid", message: "Price must be greater than zero" });
@@ -206,7 +207,7 @@ export async function publishListing(sq: Sequelize, ctx: RequestContext, id: str
     const evaluation = await evaluateListing(u, l);
     if (!evaluation.publishable) throw new ListingNotPublishableError(evaluation); // hard gate, before any adapter runs
     const action = l.get("status") === "published" ? "update" : "publish";
-    await u.repo("Listing").updateById(id, { status: "published", publishedAt: l.get("publishedAt") ?? new Date(), ...(l.get("shareToken") ? {} : { shareToken: randomBytes(24).toString("base64url") }), ...(l.get("expiresOn") && String(l.get("expiresOn")) >= new Date().toISOString().slice(0, 10) ? {} : { expiresOn: new Date(Date.now() + (await getSetting<number>(u.sq, ctx.tenantId, "listings.expiry_days")) * 86_400_000).toISOString().slice(0, 10) }), lastRefreshedAt: new Date() }, { transaction: u.tx });
+    await u.repo("Listing").updateById(id, { status: "published", publishedAt: l.get("publishedAt") ?? new Date(), ...(l.get("shareToken") ? {} : { shareToken: randomBytes(24).toString("base64url") }), ...(l.get("expiresOn") && String(l.get("expiresOn")) >= dubaiDay() ? {} : { expiresOn: dubaiDay(Date.now() + (await getSetting<number>(u.sq, ctx.tenantId, "listings.expiry_days")) * 86_400_000) }), lastRefreshedAt: new Date() }, { transaction: u.tx });
     const snapshot = await buildCanonicalListing(u, await u.repo("Listing").findById(id, { transaction: u.tx }));
     const portals = await publishToPortals(u, ctx, l, snapshot, action);
     await u.audit({ action: "listing.published", entityType: "listing", entityId: id, after: { ruleVersion: evaluation.ruleVersion, portals: portals.length } });

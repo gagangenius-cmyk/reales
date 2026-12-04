@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { QueryTypes, Sequelize } from "sequelize";
+import { dubaiDay } from "./time";
 
 /**
  * Jurisdiction-specific listing publication requirements are DATA (versioned rows), never conditionals in UI code.
@@ -89,7 +90,7 @@ export interface ResolvedRule<T = ListingPublicationRule> { jurisdictionCode: st
 
 /** The rule version in force on `date` for a jurisdiction and rule code. Null for an unknown jurisdiction (callers must block, not guess). */
 export async function resolveRule<T>(sq: Sequelize, jurisdictionCode: string, ruleCode: string, date = new Date()): Promise<ResolvedRule<T> | null> {
-  const day = date.toISOString().slice(0, 10);
+  const day = dubaiDay(date);
   const [row] = await sq.query<{ version: number; definition: any }>(
     `SELECT v.version, v.definition FROM regulatory_rule_versions v
        JOIN regulatory_rules r ON r.id = v.rule_id JOIN jurisdictions j ON j.id = r.jurisdiction_id

@@ -7,12 +7,14 @@ import { errMsg, postJson } from "@/lib/client";
 
 export interface ContactValues {
   firstName?: string; lastName?: string; companyName?: string; email?: string; phone?: string; language?: string; nationality?: string; salutation?: string; gender?: string; dateOfBirth?: string;
-  jobTitle?: string; employer?: string; phoneSecondary?: string; whatsapp?: string; addressLine?: string; city?: string; country?: string; residency?: string;
+  jobTitle?: string; employer?: string; phoneSecondary?: string; whatsapp?: string; addressLine?: string; vatTrn?: string; city?: string; country?: string; residency?: string;
   preferredChannel?: string; preferredContactTime?: string; tags?: string; notes?: string;
 }
-const KEYS = ["firstName", "lastName", "companyName", "email", "phone", "language", "nationality", "salutation", "gender", "dateOfBirth", "jobTitle", "employer", "phoneSecondary", "whatsapp", "addressLine", "city", "country", "residency", "preferredChannel", "preferredContactTime", "notes"] as const;
+const KEYS = ["firstName", "lastName", "companyName", "email", "phone", "language", "nationality", "salutation", "gender", "dateOfBirth", "jobTitle", "employer", "phoneSecondary", "whatsapp", "addressLine", "vatTrn", "city", "country", "residency", "preferredChannel", "preferredContactTime", "notes"] as const;
 
 /** Create (no id) or edit (id given) a contact. Empty fields are not sent on create; on edit they are sent so a value can be cleared. */
+const Lab = ({ t, children, span }: { t: string; children: React.ReactNode; span?: boolean }) => <label className={`flex flex-col gap-1.5 text-sm ${span ? "sm:col-span-2" : ""}`}><span className="muted text-xs font-medium">{t}</span>{children}</label>;
+
 export function ContactDrawer({ id, initial = {}, label }: { id?: string; initial?: ContactValues; label?: string }) {
   const router = useRouter();
   const edit = !!id;
@@ -54,7 +56,6 @@ export function ContactDrawer({ id, initial = {}, label }: { id?: string; initia
     router.refresh();
   }
 
-  const Lab = ({ t, children, span }: { t: string; children: React.ReactNode; span?: boolean }) => <label className={`flex flex-col gap-1.5 text-sm ${span ? "sm:col-span-2" : ""}`}><span className="muted text-xs font-medium">{t}</span>{children}</label>;
   return (
     <>
       <button className={edit ? "btn-ghost text-sm" : "btn"} onClick={() => { setOpen(true); setMsg(null); }}>{label ?? (edit ? "Edit" : "+ Add contact")}</button>
@@ -90,6 +91,7 @@ export function ContactDrawer({ id, initial = {}, label }: { id?: string; initia
                 <Lab t="Job title"><input className="input" value={f.jobTitle} onChange={set("jobTitle")} /></Lab>
                 <Lab t="Employer"><input className="input" value={f.employer} onChange={set("employer")} /></Lab>
                 <Lab t="Address" span><input className="input" value={f.addressLine} onChange={set("addressLine")} /></Lab>
+                <Lab t="VAT TRN (if VAT-registered)"><input className="input" inputMode="numeric" maxLength={15} pattern="[0-9]{15}" title="15 digits" placeholder="15 digits" value={f.vatTrn} onChange={set("vatTrn")} /></Lab>
                 <Lab t="City"><input className="input" value={f.city} onChange={set("city")} /></Lab>
                 <Lab t="Country"><input className="input" value={f.country} onChange={set("country")} /></Lab>
               </section>

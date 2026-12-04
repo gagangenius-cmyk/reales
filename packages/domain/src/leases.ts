@@ -8,9 +8,10 @@ import { allocateEqual, fromMinor, toMinor } from "./money";
 import { resolveLeaseRule } from "./regulatory";
 import { plain, scopeWhere, ScopeColumns } from "./scope";
 import { assertSweepAllowed, ConflictError, NotFoundError, Uow, withUow } from "./uow";
+import { dubaiDay } from "./time";
 
 // ---------------------------------------------------------------- date helpers (calendar dates as YYYY-MM-DD, UTC)
-export const today = () => new Date().toISOString().slice(0, 10);
+export const today = () => dubaiDay();
 const parse = (d: string) => { const [y, m, day] = d.split("-").map(Number); return { y: y!, m: m!, d: day! }; };
 const fmt = (y: number, m: number, d: number) => `${String(y).padStart(4, "0")}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
 const daysIn = (y: number, m: number) => new Date(Date.UTC(y, m, 0)).getUTCDate();
@@ -24,7 +25,7 @@ export function addMonths(date: string, n: number): string {
 }
 export function addDays(date: string, n: number): string {
   const { y, m, d } = parse(date);
-  return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10);
+  return dubaiDay(Date.UTC(y, m - 1, d + n));
 }
 /** Whole months in an inclusive term [starts, ends]; null when the term is not a whole number of months. */
 export function termMonths(starts: string, ends: string): number | null {
@@ -451,7 +452,7 @@ export interface LeaseSweepResult { ended: number; overdueMarked: number; expiri
 /** Idempotent daily sweep: ends finished leases, flags overdue rent once, and raises 90/60/30-day expiry notices once each. */
 export async function leaseSweep(sq: Sequelize, ctx: RequestContext, now = new Date()): Promise<LeaseSweepResult> {
   assertSweepAllowed(ctx, "lease.manage");
-  const day = now.toISOString().slice(0, 10);
+  const day = dubaiDay(now);
   return withUow(sq, ctx, async (u) => {
     const out: LeaseSweepResult = { ended: 0, overdueMarked: 0, expiringNotices: 0 };
     const ended = (await u.repo("Lease").findAll({ where: { status: "active", endsOn: { [Op.lt]: day } }, transaction: u.tx })) as any[];

@@ -206,7 +206,7 @@ export function initModels(sq: Sequelize): Models {
       email: s(254), normalizedEmail: s(254), phoneE164: s(32), language: s(10), nationality: s(60),
       organizationId: uuid(), ownerUserId: uuid(), branchId: uuid(), status: T.ENUM("active", "archived"),
       salutation: s(20), gender: T.ENUM("male", "female", "other"), dateOfBirth: T.DATEONLY, jobTitle: s(120), employer: s(160), phoneSecondary: s(32), whatsappE164: s(32),
-      addressLine: s(255), city: s(80), country: s(80), residency: T.ENUM("uae_resident", "non_resident"), preferredChannel: T.ENUM("phone", "whatsapp", "email", "sms"),
+      addressLine: s(255), city: s(80), country: s(80), vatTrn: s(15), residency: T.ENUM("uae_resident", "non_resident"), preferredChannel: T.ENUM("phone", "whatsapp", "email", "sms"),
       preferredContactTime: s(60), tags: T.JSON, notes: T.TEXT, lastContactedAt: T.DATE(3),
     }),
     ConsentPurpose: d("ConsentPurpose", "consent_purposes", { id: pk(), tenantId: tid(), code: s(60, false), name: s(120, false), description: s(500), defaultBasis: T.ENUM("consent", "contract", "legitimate_interest", "legal_obligation") }),
@@ -341,7 +341,7 @@ export function initModels(sq: Sequelize): Models {
     Counter: d("Counter", "counters", { tenantId: { type: T.UUID, allowNull: false, primaryKey: true }, counterKey: { type: T.STRING(40), allowNull: false, primaryKey: true }, value: T.BIGINT }, noTs2),
     Invoice: d("Invoice", "invoices", {
       id: pk(), tenantId: tid(), number: s(40, false), dealId: uuid(), contactId: tid(), branchId: uuid(), status: T.ENUM("draft", "issued", "partially_paid", "paid", "void"),
-      currency: s(3, false), subtotal: money(false), vatAmount: money(false), total: money(false), dueDate: T.DATEONLY, issuedAt: T.DATE(3), voidedAt: T.DATE(3), voidReason: s(255), createdBy: s(64),
+      currency: s(3, false), subtotal: money(false), vatAmount: money(false), total: money(false), fxRateToAed: T.DECIMAL(18, 6), dueDate: T.DATEONLY, issuedAt: T.DATE(3), voidedAt: T.DATE(3), voidReason: s(255), createdBy: s(64),
     }),
     InvoiceLine: d("InvoiceLine", "invoice_lines", {
       id: pk(), tenantId: tid(), invoiceId: tid(), description: s(255, false), quantity: T.DECIMAL(12, 3), unitPrice: money(false), vatRate: T.DECIMAL(5, 2), amount: money(false), vatAmount: money(false), sortOrder: T.INTEGER,

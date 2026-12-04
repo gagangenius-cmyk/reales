@@ -6,6 +6,7 @@ import { LISTING_SCOPE } from "./listings";
 import { notifyInUow } from "./notifications";
 import { plain, scopeWhere } from "./scope";
 import { ConflictError, NotFoundError, Uow, withUow } from "./uow";
+import { dubaiDay } from "./time";
 
 export const SHOOT_TYPES = ["photos", "video", "drone", "floorplan", "virtual_tour"] as const;
 export type ShootType = (typeof SHOOT_TYPES)[number];
@@ -47,7 +48,7 @@ export async function requestPhotoshoot(sq: Sequelize, ctx: RequestContext, i: R
   if (!hasPermission(ctx, "photoshoot.request")) throw new ForbiddenError("Missing permission: photoshoot.request");
   const types = [...new Set(i.shootTypes)].filter((t) => (SHOOT_TYPES as readonly string[]).includes(t));
   if (!types.length) throw new ConflictError("Choose what should be shot");
-  if (i.preferredDate && i.preferredDate < new Date().toISOString().slice(0, 10)) throw new ConflictError("The preferred date is in the past");
+  if (i.preferredDate && i.preferredDate < dubaiDay()) throw new ConflictError("The preferred date is in the past");
   return withUow(sq, ctx, async (u) => {
     const listing = await visibleListing(u, ctx, i.listingId);
     const open = await u.repo("PhotoshootRequest").count({ where: { listingId: i.listingId, status: { [Op.in]: ["requested", "scheduled", "in_progress"] } }, transaction: u.tx });

@@ -20,6 +20,7 @@ export interface ContactInput {
   organizationId?: string; branchId?: string; ownerUserId?: string;
   allowDuplicate?: boolean;
   salutation?: string; gender?: "male" | "female" | "other"; dateOfBirth?: string; jobTitle?: string; employer?: string; phoneSecondary?: string; whatsapp?: string;
+  vatTrn?: string;
   addressLine?: string; city?: string; country?: string; residency?: "uae_resident" | "non_resident"; preferredChannel?: "phone" | "whatsapp" | "email" | "sms";
   preferredContactTime?: string; tags?: string[]; notes?: string;
 }
@@ -43,7 +44,7 @@ export async function findDuplicateContacts(u: Uow, ctx: Pick<RequestContext, "t
   return u.repo("Contact").findAll({ where, transaction: u.tx });
 }
 
-const PROFILE_KEYS = ["salutation", "gender", "dateOfBirth", "jobTitle", "employer", "addressLine", "city", "country", "residency", "preferredChannel", "preferredContactTime", "tags", "notes"] as const;
+const PROFILE_KEYS = ["salutation", "gender", "dateOfBirth", "jobTitle", "employer", "addressLine", "vatTrn", "city", "country", "residency", "preferredChannel", "preferredContactTime", "tags", "notes"] as const;
 /** Optional profile fields plus the two extra phone numbers, validated and normalised. */
 function profileValues(input: Partial<ContactInput>): Record<string, unknown> {
   const out: Record<string, unknown> = {};

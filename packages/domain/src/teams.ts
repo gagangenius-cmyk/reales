@@ -4,6 +4,7 @@ import type { RequestContext } from "@reales/database";
 import { authorize, ForbiddenError, widestScope } from "@reales/rbac";
 import { plain } from "./scope";
 import { ConflictError, NotFoundError, withUow } from "./uow";
+import { dubaiDay } from "./time";
 
 /** Teams with their leader, parent, members and branch, for the Organisation screen. */
 export async function listTeamsDetailed(sq: Sequelize, ctx: RequestContext) {
@@ -53,7 +54,7 @@ export async function setTeamMember(sq: Sequelize, ctx: RequestContext, teamId: 
     if (!(await u.repo("Team").findById(teamId, { transaction: u.tx }))) throw new NotFoundError("Team");
     const user: any = await u.repo("User").findOne({ where: { id: userId, status: "active" }, transaction: u.tx });
     if (!user) throw new NotFoundError("User");
-    const today = new Date().toISOString().slice(0, 10);
+    const today = dubaiDay();
     const existing: any = await u.repo("TeamMember").findOne({ where: { teamId, userId }, transaction: u.tx });
     if (role === "leader") await u.repo("TeamMember").updateWhere({ teamId, role: "leader" }, { role: "member" }, { transaction: u.tx });
     if (existing) await u.repo("TeamMember").updateById(existing.get("id"), { role }, { transaction: u.tx });

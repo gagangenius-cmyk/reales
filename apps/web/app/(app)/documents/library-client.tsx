@@ -10,7 +10,7 @@ interface Folder { id: string; name: string; description: string | null; restric
 interface Doc { id: string; title: string; kind: string; folderId: string | null; folderName: string | null; expiresOn: string | null; retainUntil: string | null; createdAt: string }
 const KINDS = ["contract", "id_document", "permit", "invoice", "receipt", "other"];
 const EMPTY = { name: "", description: "", restricted: false, defaultExpiryDays: "", retentionDays: "", allowedKinds: [] as string[], requiresLink: false };
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => new Date(Date.now() + 4 * 3_600_000).toISOString().slice(0, 10); // Dubai calendar date (UTC+4, no DST)
 
 export function LibraryClient({ folders, docs, canManage, folder, q, expiring }: { folders: Folder[]; docs: Doc[]; canManage: boolean; folder?: string; q?: string; expiring?: string }) {
   const router = useRouter();

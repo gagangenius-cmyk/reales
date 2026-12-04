@@ -50,7 +50,7 @@ export const simulateSignSchema = z.object({ signerEmail: z.string().email(), ac
 
 // ---- finance
 export const invoiceSchema = z.object({
-  contactId: uuid, dealId: uuid.optional(), dueDate: isoDate.optional(), currency: z.string().length(3).optional(),
+  contactId: uuid, dealId: uuid.optional(), dueDate: isoDate.optional(), currency: z.string().length(3).optional(), fxRateToAed: z.number().positive().max(100000).optional(),
   lines: z.array(z.object({ description: z.string().min(1).max(255), quantity: z.number().positive().max(100000), unitPrice: z.number().min(0).max(1e12), vatRate: z.number().min(0).max(100).optional() }).strict()).min(1).max(100),
 }).strict();
 export const voidInvoiceSchema = z.object({ reason: z.string().min(1).max(255) }).strict();
@@ -201,7 +201,7 @@ export const trashActionSchema = trashRef.strict();
 export const trashListQuery = z.object({ entity: z.string().max(40).optional(), q: z.string().max(100).optional(), limit: z.coerce.number().int().min(1).max(200).optional(), offset: z.coerce.number().int().min(0).optional() });
 
 export const configModulesSchema = z.object({ modules: z.record(z.string().max(40), z.boolean()).refine((m) => Object.keys(m).length <= 60) }).strict();
-export const configSettingsSchema = z.object({ settings: z.record(z.string().max(80), z.union([z.boolean(), z.number(), z.string().max(40)])).refine((m) => Object.keys(m).length <= 60) }).strict();
+export const configSettingsSchema = z.object({ settings: z.record(z.string().max(80), z.union([z.boolean(), z.number(), z.string().max(300)])).refine((m) => Object.keys(m).length <= 60) }).strict();
 
 export const closeListingSchema = z.object({ outcome: z.enum(["sold", "rented", "withdrawn"]), dealId: z.string().uuid().optional(), note: z.string().trim().max(300).optional() }).strict();
 

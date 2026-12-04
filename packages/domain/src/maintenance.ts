@@ -5,6 +5,7 @@ import { authorize } from "@reales/rbac";
 import { fromMinor, toMinor } from "./money";
 import { plain, scopeWhere, ScopeColumns } from "./scope";
 import { assertSweepAllowed, ConflictError, NotFoundError, Uow, withUow } from "./uow";
+import { dubaiDay } from "./time";
 
 export const TICKET_SCOPE: ScopeColumns = { owner: "assignedUserId", branch: "branchId", portfolio: "portfolioId" };
 export const SLA_HOURS = { urgent: 4, high: 24, normal: 72, low: 168 } as const;
@@ -56,7 +57,7 @@ export async function createTicketInUow(u: Uow, ctx: RequestContext, i: TicketIn
   const owners = (await u.repo("Ownership").findAll({ where: { unitId: i.unitId, toDate: null }, transaction: u.tx })) as any[];
   const portfolioId = owners.length === 1 ? owners[0].get("portfolioId") : null;
   const portfolio: any = portfolioId ? await u.repo("Portfolio").findById(portfolioId, { transaction: u.tx }) : null;
-  const today = new Date().toISOString().slice(0, 10);
+  const today = dubaiDay();
   const lease: any = await u.repo("Lease").findOne({ where: { unitId: i.unitId, status: "active", startsOn: { [Op.lte]: today }, endsOn: { [Op.gte]: today } }, transaction: u.tx });
   const priority = i.priority ?? "normal";
   const now = new Date();

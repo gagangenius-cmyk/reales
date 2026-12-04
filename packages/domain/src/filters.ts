@@ -6,6 +6,7 @@ import { LISTING_SCOPE } from "./listings";
 import { normalizePhone } from "./normalize";
 import { plain, scopeWhere } from "./scope";
 import { withUow } from "./uow";
+import { dubaiDay } from "./time";
 
 const DAY = 86_400_000;
 const like = (q: string) => `%${q.replace(/[\\%_]/g, (m) => "\\" + m).slice(0, 80)}%`;
@@ -84,7 +85,7 @@ export interface ListingFilters {
 export async function searchListingsAdvanced(sq: Sequelize, ctx: RequestContext, f: ListingFilters) {
   return withUow(sq, ctx, async (u) => {
     const and: WhereOptions[] = [await scopeWhere(u, ctx, "listing.read", LISTING_SCOPE)];
-    const now = new Date(), today = now.toISOString().slice(0, 10);
+    const now = new Date(), today = dubaiDay(now);
     if (f.status) and.push({ status: f.status });
     if (f.purpose) and.push({ purpose: f.purpose });
     if (f.minPrice !== undefined) and.push({ price: { [Op.gte]: f.minPrice } });
@@ -96,12 +97,12 @@ export async function searchListingsAdvanced(sq: Sequelize, ctx: RequestContext,
     if (f.furnishing) and.push({ furnishing: f.furnishing });
     if (f.onWebsite) and.push({ shareEnabled: true });
     if (f.hasEnquiries) and.push({ enquiryCount: { [Op.gt]: 0 } });
-    if (f.expiringInDays !== undefined) and.push({ status: "published", expiresOn: { [Op.ne]: null, [Op.lte]: new Date(now.getTime() + f.expiringInDays * DAY).toISOString().slice(0, 10) } });
+    if (f.expiringInDays !== undefined) and.push({ status: "published", expiresOn: { [Op.ne]: null, [Op.lte]: dubaiDay(now.getTime() + f.expiringInDays * DAY) } });
     if (f.staleDays !== undefined) and.push({ status: "published", [Op.or]: [{ lastRefreshedAt: { [Op.lt]: new Date(now.getTime() - f.staleDays * DAY) } }, { lastRefreshedAt: null, publishedAt: { [Op.lt]: new Date(now.getTime() - f.staleDays * DAY) } }] });
     if (f.noPhotos) and.push(literal("NOT EXISTS (SELECT 1 FROM listing_media m WHERE m.listing_id = Listing.id AND m.tenant_id = Listing.tenant_id AND m.kind = 'image')"));
     if (f.permit === "missing") and.push(literal("NOT EXISTS (SELECT 1 FROM listing_permits p WHERE p.listing_id = Listing.id AND p.tenant_id = Listing.tenant_id AND p.status = 'valid' AND p.expires_at >= CURDATE())"));
     if (f.permit === "valid") and.push(literal("EXISTS (SELECT 1 FROM listing_permits p WHERE p.listing_id = Listing.id AND p.tenant_id = Listing.tenant_id AND p.status = 'valid' AND p.expires_at >= CURDATE())"));
-    if (f.permit === "expiring") and.push(literal(`EXISTS (SELECT 1 FROM listing_permits p WHERE p.listing_id = Listing.id AND p.tenant_id = Listing.tenant_id AND p.status = 'valid' AND p.expires_at BETWEEN ${sq.escape(today)} AND ${sq.escape(new Date(now.getTime() + 30 * DAY).toISOString().slice(0, 10))})`));
+    if (f.permit === "expiring") and.push(literal(`EXISTS (SELECT 1 FROM listing_permits p WHERE p.listing_id = Listing.id AND p.tenant_id = Listing.tenant_id AND p.status = 'valid' AND p.expires_at BETWEEN ${sq.escape(today)} AND ${sq.escape(dubaiDay(now.getTime() + 30 * DAY))})`));
     const from = isoDay(f.createdFrom), to = isoDay(f.createdTo);
     if (from) and.push({ createdAt: { [Op.gte]: dubaiDayStart(from) } });
     if (to) and.push({ createdAt: { [Op.lt]: new Date(dubaiDayStart(to).getTime() + DAY) } });

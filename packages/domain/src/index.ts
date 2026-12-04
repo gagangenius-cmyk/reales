@@ -105,3 +105,4 @@ export * from "./smart-search";
 export * from "./lead-summary";
 export * from "./telephony";
 export * from "./contact-merge";
+export * from "./time";

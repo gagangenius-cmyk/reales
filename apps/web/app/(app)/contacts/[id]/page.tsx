@@ -28,14 +28,14 @@ export default async function ContactPage({ params }: { params: Promise<{ id: st
     ["Phone", c.phoneE164 ?? "-"], ["Second phone", c.phoneSecondary ?? "-"], ["WhatsApp", c.whatsappE164 ?? "-"], ["Email", c.email ?? "-"],
     ["Prefers", `${nice(c.preferredChannel)}${c.preferredContactTime ? `, ${c.preferredContactTime}` : ""}`], ["Language", c.language ?? "-"],
     ["Nationality", c.nationality ?? "-"], ["Residency", nice(c.residency)], ["Gender", nice(c.gender)], ["Date of birth", c.dateOfBirth ?? "-"],
-    ["Job", [c.jobTitle, c.employer].filter(Boolean).join(" at ") || "-"], ["Location", [c.addressLine, c.city, c.country].filter(Boolean).join(", ") || "-"],
+    ["Job", [c.jobTitle, c.employer].filter(Boolean).join(" at ") || "-"], ["Location", [c.addressLine, c.city, c.country].filter(Boolean).join(", ") || "-"], ["VAT TRN", c.vatTrn || "-"],
   ];
   return (
     <section className="flex flex-col gap-5">
       <div className="page-head">
         <div><Link className="muted text-sm" href="/contacts">&larr; Contacts</Link><h1>{name}</h1><p className="muted text-sm">{c.type === "company" ? "Company" : "Person"} &middot; added {new Date(c.createdAt).toISOString().slice(0, 10)}{c.lastContactedAt ? ` · last contacted ${new Date(c.lastContactedAt).toISOString().slice(0, 10)}` : ""}</p></div>
         {canEdit && <DeleteButton entity="contact" id={c.id} name={name} redirectTo="/contacts" small={false} />}
-        {canEdit && <ContactDrawer id={c.id} initial={{ firstName: c.firstName ?? "", lastName: c.lastName ?? "", companyName: c.companyName ?? "", email: c.email ?? "", phone: c.phoneE164 ?? "", language: c.language ?? "en", nationality: c.nationality ?? "", salutation: c.salutation ?? "", gender: c.gender ?? "", dateOfBirth: c.dateOfBirth ?? "", jobTitle: c.jobTitle ?? "", employer: c.employer ?? "", phoneSecondary: c.phoneSecondary ?? "", whatsapp: c.whatsappE164 ?? "", addressLine: c.addressLine ?? "", city: c.city ?? "", country: c.country ?? "", residency: c.residency ?? "", preferredChannel: c.preferredChannel ?? "", preferredContactTime: c.preferredContactTime ?? "", tags: (c.tags ?? []).join(", "), notes: c.notes ?? "" }} />}
+        {canEdit && <ContactDrawer id={c.id} initial={{ firstName: c.firstName ?? "", lastName: c.lastName ?? "", companyName: c.companyName ?? "", email: c.email ?? "", phone: c.phoneE164 ?? "", language: c.language ?? "en", nationality: c.nationality ?? "", salutation: c.salutation ?? "", gender: c.gender ?? "", dateOfBirth: c.dateOfBirth ?? "", jobTitle: c.jobTitle ?? "", employer: c.employer ?? "", phoneSecondary: c.phoneSecondary ?? "", whatsapp: c.whatsappE164 ?? "", addressLine: c.addressLine ?? "", vatTrn: c.vatTrn ?? "", city: c.city ?? "", country: c.country ?? "", residency: c.residency ?? "", preferredChannel: c.preferredChannel ?? "", preferredContactTime: c.preferredContactTime ?? "", tags: (c.tags ?? []).join(", "), notes: c.notes ?? "" }} />}
       </div>
       <MergePanel contactId={c.id} duplicates={dupes} />
       <div className="grid gap-5 lg:grid-cols-2">

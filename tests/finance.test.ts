@@ -204,3 +204,47 @@ describe("payment provider webhooks", () => {
     void applyPaymentEvent;
   });
 });
+
+describe("UAE tax invoice", () => {
+  it("is titled Tax Invoice only once a valid 15-digit TRN is configured, and keeps the invoice's access rules", async () => {
+    const { invoicePdf, setSettings } = await import("@reales/domain");
+    const f = await financeKit();
+    const inv: any = await issued(f);
+    // pdfkit stores the document title as an indirect object: "/Title 13 0 R" ... "13 0 obj\n(Tax Invoice)\nendobj"
+    const title = (b: Buffer) => {
+      const s = b.toString("latin1"), ref = /\/Title (\d+) 0 R/.exec(s)?.[1];
+      return ref ? new RegExp(`\\n${ref} 0 obj\\n\\((.*)\\)\\nendobj`).exec(s)?.[1] : undefined;
+    };
+
+    const before = await invoicePdf(sq(), f.finance.ctx, inv.id);
+    expect(before.subarray(0, 5).toString()).toBe("%PDF-");
+    expect(title(before)).toBe("Invoice");
+
+    await expect(setSettings(sq(), f.t.admin, { "finance.trn": "12345" })).rejects.toThrow(/Invalid value/);
+    await setSettings(sq(), f.t.admin, { "finance.trn": "100123456700003", "finance.legal_name": "Demo Properties L.L.C", "finance.address": "Office 1, Business Bay, Dubai, UAE" });
+    expect(title(await invoicePdf(sq(), f.finance.ctx, inv.id))).toBe("Tax Invoice");
+
+    const other = await financeKit();
+    await expect(invoicePdf(sq(), other.finance.ctx, inv.id)).rejects.toBeInstanceOf(NotFoundError);
+  });
+
+  it("needs an AED exchange rate for any other currency, and stores the customer's TRN", async () => {
+    const { updateContact } = await import("@reales/domain");
+    const { updateContactSchema } = await import("@reales/validation");
+    const f = await financeKit();
+    const lines = [{ description: "Brokerage commission", quantity: 1, unitPrice: 10_000 }];
+    await expect(createInvoice(sq(), f.finance.ctx, { contactId: f.contact.id, currency: "USD", lines })).rejects.toThrow(/exchange rate to AED/);
+    const usd: any = await createInvoice(sq(), f.finance.ctx, { contactId: f.contact.id, currency: "usd", fxRateToAed: 3.6725, lines });
+    expect(usd.currency).toBe("USD");
+    expect(Number(usd.fxRateToAed)).toBeCloseTo(3.6725, 6);
+    const aed: any = await createInvoice(sq(), f.finance.ctx, { contactId: f.contact.id, fxRateToAed: 2, lines });
+    expect(aed.fxRateToAed).toBeNull(); // no rate on an AED invoice
+    expect(usd.number.startsWith(`INV-${new Date(Date.now() + 4 * 3_600_000).getUTCFullYear()}-`)).toBe(true); // Dubai year
+
+    expect(updateContactSchema.safeParse({ vatTrn: "12345" }).success).toBe(false);
+    expect(updateContactSchema.safeParse({ vatTrn: "100987654300003" }).success).toBe(true);
+    await updateContact(sq(), f.t.admin, f.contact.id, { vatTrn: "100987654300003" } as any);
+    const { getContact } = await import("@reales/domain");
+    expect((await getContact(sq(), f.t.admin, f.contact.id) as any).vatTrn).toBe("100987654300003");
+  });
+});

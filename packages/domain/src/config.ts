@@ -54,8 +54,8 @@ const BY_KEY = new Map(MODULES.map((m) => [m.key, m]));
 
 // ---------------------------------------------------------------- automation settings
 
-export type SettingType = "boolean" | "number" | "choice";
-export interface SettingDef { key: string; label: string; group: string; description: string; type: SettingType; default: boolean | number | string; min?: number; max?: number; choices?: string[]; module?: string }
+export type SettingType = "boolean" | "number" | "choice" | "text";
+export interface SettingDef { key: string; label: string; group: string; description: string; type: SettingType; default: boolean | number | string; min?: number; max?: number; choices?: string[]; module?: string; /** text only: max length and a pattern a non-empty value must match */ maxLength?: number; pattern?: string }
 
 export const SETTINGS: SettingDef[] = [
   { key: "leads.auto_assign", group: "Lead assignment", module: "routing", type: "boolean", default: true, label: "Assign new leads automatically", description: "Run new leads through the routing rules (round robin, weighted, by area or language). Off: new leads stay unassigned until someone picks them up." },
@@ -69,6 +69,9 @@ export const SETTINGS: SettingDef[] = [
   { key: "notifications.email.listing_enquiry", group: "E-mail notifications", module: "website", type: "boolean", default: true, label: "E-mail the listing agent about website enquiries", description: "One e-mail per enquiry." },
   { key: "notifications.email.deal_milestone", group: "E-mail notifications", module: "deals", type: "boolean", default: false, label: "E-mail the deal owner when a milestone is completed", description: "Useful for brokerages that manage many deals." },
   { key: "notifications.email.daily_digest", group: "E-mail notifications", module: "leads", type: "boolean", default: false, label: "Send each agent a daily summary", description: "New leads, overdue follow-ups and expiring listings, each morning." },
+  { key: "finance.legal_name", group: "Finance", module: "finance", type: "text", default: "", maxLength: 160, label: "Legal name on tax invoices", description: "The company name exactly as on the trade licence and FTA registration. Empty: the workspace name is used." },
+  { key: "finance.trn", group: "Finance", module: "finance", type: "text", default: "", maxLength: 15, pattern: "^\\d{15}$", label: "VAT TRN", description: "Your 15-digit Tax Registration Number from the Federal Tax Authority. Invoices are titled \"Tax Invoice\" and show it only when it is set." },
+  { key: "finance.address", group: "Finance", module: "finance", type: "text", default: "", maxLength: 300, label: "Address on tax invoices", description: "Registered address printed under the company name, e.g. office, building, area, Dubai, UAE." },
   { key: "finance.claims.strict_segregation", group: "Finance", module: "claims", type: "boolean", default: true, label: "Four-eyes on every claim stage", description: "On: the person who built a claim batch cannot verify it, the verifier cannot approve it, the approver cannot release it and the releaser cannot reverse it. Off: only the builder is barred from approving." },
   { key: "hr.attendance.allow_web_checkin", group: "Human resources", module: "hr", type: "boolean", default: true, label: "Let employees check in and out from the CRM", description: "Off: only HR can record attendance." },
   { key: "hr.attendance.auto_close", group: "Human resources", module: "hr", type: "boolean", default: true, label: "Close forgotten check-outs automatically", description: "A check-in with no check-out is closed at the end of the shift the next morning and flagged." },
@@ -132,6 +135,7 @@ export async function getSetting<T extends boolean | number | string>(sq: Sequel
 function valid(def: SettingDef, v: unknown) {
   if (def.type === "boolean") return typeof v === "boolean";
   if (def.type === "number") return typeof v === "number" && Number.isFinite(v) && v >= (def.min ?? -Infinity) && v <= (def.max ?? Infinity);
+  if (def.type === "text") return typeof v === "string" && v.length <= (def.maxLength ?? 200) && (!v || !def.pattern || new RegExp(def.pattern).test(v));
   return typeof v === "string" && (def.choices ?? []).includes(v);
 }
 

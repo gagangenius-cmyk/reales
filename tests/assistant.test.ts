@@ -39,7 +39,7 @@ describe("assistant", () => {
     expect((await askAssistant(sq(), t.admin, "what is the meaning of life and the universe")).answer).toMatch(/did not understand/);
     expect((await askAssistant(sq(), t.admin, "")).suggestions.length).toBeGreaterThan(3);
     // a module the company switched off is reported, not queried
-    await setModules(sq(), t.admin, { listings: false, syndication: false, website: false, matching: false, valuation: false, deals: false, commissions: false });
+    await setModules(sq(), t.admin, { listings: false, syndication: false, photoshoots: false, claims: false, website: false, matching: false, valuation: false, deals: false, commissions: false });
     expect((await askAssistant(sq(), t.admin, "listings expiring this week")).answer).toMatch(/switched off/);
   });
 });

@@ -10,6 +10,8 @@ type Contact = { id: string; firstName?: string | null; lastName?: string | null
 const cname = (c: Contact) => [c.firstName, c.lastName].filter(Boolean).join(" ") || c.companyName || c.email || c.phoneE164 || "Contact";
 
 /** Create a lease: pick the unit, the tenant(s), the term and rent; the server builds the rent schedule and checks the unit has no overlapping active lease. */
+const Lab = ({ t, children, span }: { t: string; children: React.ReactNode; span?: boolean }) => <label className={`flex flex-col gap-1.5 text-sm ${span ? "sm:col-span-2" : ""}`}><span className="muted text-xs font-medium">{t}</span>{children}</label>;
+
 export function NewLeaseDrawer({ units }: { units: UnitOpt[] }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -44,7 +46,6 @@ export function NewLeaseDrawer({ units }: { units: UnitOpt[] }) {
     router.refresh();
   }
 
-  const Lab = ({ t, children, span }: { t: string; children: React.ReactNode; span?: boolean }) => <label className={`flex flex-col gap-1.5 text-sm ${span ? "sm:col-span-2" : ""}`}><span className="muted text-xs font-medium">{t}</span>{children}</label>;
   return (
     <>
       <button className="btn" onClick={() => { setOpen(true); setMsg(null); }}>+ New lease</button>

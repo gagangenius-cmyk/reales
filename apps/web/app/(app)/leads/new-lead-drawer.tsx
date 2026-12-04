@@ -11,6 +11,19 @@ const tagList = (s: string) => s.split(",").map((t) => t.trim()).filter(Boolean)
 const label = (c: Contact) => [c.firstName, c.lastName].filter(Boolean).join(" ") || c.companyName || c.email || c.phoneE164 || "Unnamed";
 const empty = { salutation: "", gender: "", dateOfBirth: "", jobTitle: "", employer: "", phoneSecondary: "", whatsapp: "", city: "", country: "", residency: "", preferredChannel: "", preferredContactTime: "", contactNotes: "", contactTags: "", financing: "", purchaseTimeline: "", propertyTypes: [] as string[], leadTags: "", leadNotes: "", nextFollowUpAt: "", expectedCloseDate: "", stageId: "", assignedUserId: "", campaign: "", isHot: false, firstName: "", lastName: "", phone: "", email: "", contactLanguage: "en", nationality: "", purpose: "buy", sourceCode: "walk_in", projectId: "", budgetMin: "", budgetMax: "", currency: "AED", bedrooms: "", areas: "", language: "en" };
 
+const Field = ({ title, children, span }: { title: string; children: React.ReactNode; span?: boolean }) => (
+  <label className={`flex flex-col gap-1.5 ${span ? "sm:col-span-2" : ""}`}><span className="text-xs font-medium muted">{title}</span>{children}</label>
+);
+const Section = ({ n, tab, title, hint, children }: { n: number; tab: number; title: string; hint?: string; children: React.ReactNode }) => (
+  <section hidden={tab !== n} className="rounded-xl border p-5" style={{ borderColor: "var(--border)" }}>
+    <header className="mb-4 flex items-center gap-3">
+      <span className="flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold text-white" style={{ background: "var(--accent)" }}>{n}</span>
+      <div><h3 className="font-semibold leading-tight">{title}</h3>{hint && <p className="muted text-xs">{hint}</p>}</div>
+    </header>
+    {children}
+  </section>
+);
+
 export function NewLeadDrawer({ sources, projects, canReadContacts, stages, users, campaigns, meId }: { sources: Opt[]; projects: Opt[]; canReadContacts: boolean; stages: Opt[]; users: { id: string; email: string }[]; campaigns: string[]; meId: string }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -87,18 +100,6 @@ export function NewLeadDrawer({ sources, projects, canReadContacts, stages, user
     router.refresh();
   }
 
-  const Field = ({ title, children, span }: { title: string; children: React.ReactNode; span?: boolean }) => (
-    <label className={`flex flex-col gap-1.5 ${span ? "sm:col-span-2" : ""}`}><span className="text-xs font-medium muted">{title}</span>{children}</label>
-  );
-  const Section = ({ n, title, hint, children }: { n: number; title: string; hint?: string; children: React.ReactNode }) => (
-    <section hidden={tab !== n} className="rounded-xl border p-5" style={{ borderColor: "var(--border)" }}>
-      <header className="mb-4 flex items-center gap-3">
-        <span className="flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold text-white" style={{ background: "var(--accent)" }}>{n}</span>
-        <div><h3 className="font-semibold leading-tight">{title}</h3>{hint && <p className="muted text-xs">{hint}</p>}</div>
-      </header>
-      {children}
-    </section>
-  );
   const initials = (c: Contact) => label(c).split(/\s+/).slice(0, 2).map((w) => w[0]?.toUpperCase()).join("");
 
   return (
@@ -120,7 +121,7 @@ export function NewLeadDrawer({ sources, projects, canReadContacts, stages, user
               ))}
             </nav>
             <div className="flex flex-1 flex-col gap-5 overflow-y-auto px-6 py-5">
-              <Section n={1} title="Contact" hint="Who is enquiring? Matching email or phone reuses the existing contact.">
+              <Section tab={tab} n={1} title="Contact" hint="Who is enquiring? Matching email or phone reuses the existing contact.">
                 <div className="mb-4 inline-flex rounded-lg border p-0.5 text-sm" style={{ borderColor: "var(--border)" }} role="tablist">
                   <button type="button" role="tab" aria-selected={mode === "new"} className={`rounded-md px-3 py-1.5 ${mode === "new" ? "btn" : ""}`} onClick={() => setMode("new")}>New contact</button>
                   {canReadContacts && <button type="button" role="tab" aria-selected={mode === "existing"} className={`rounded-md px-3 py-1.5 ${mode === "existing" ? "btn" : ""}`} onClick={() => setMode("existing")}>Existing contact</button>}
@@ -177,7 +178,7 @@ export function NewLeadDrawer({ sources, projects, canReadContacts, stages, user
                 )}
               </Section>
 
-              <Section n={2} title="Lead" hint="Status, origin and ownership.">
+              <Section tab={tab} n={2} title="Lead" hint="Status, origin and ownership.">
                 <div className="grid gap-4 sm:grid-cols-2">
                   <Field title="Lead status"><Select className="input" value={f.stageId} onChange={set("stageId")}><option value="">{stages[0]?.name ?? "New"}</option>{stages.slice(1).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</Select></Field>
                   <Field title="Source"><Select className="input" value={f.sourceCode} onChange={set("sourceCode")}>{sources.map((s) => <option key={s.code} value={s.code}>{s.name}</option>)}</Select></Field>

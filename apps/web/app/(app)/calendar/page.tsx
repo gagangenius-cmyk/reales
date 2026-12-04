@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { getSequelize } from "@reales/database";
-import { getCalendar } from "@reales/domain";
+import { dubaiDay, DUBAI_OFFSET_MS, getCalendar } from "@reales/domain";
 import { Subscribe } from "./subscribe";
 import { requireContext } from "@/lib/page-context";
 
@@ -14,13 +14,14 @@ const shift = (ym: string, n: number) => { const [y, m] = ym.split("-").map(Numb
 export default async function Calendar({ searchParams }: { searchParams: Promise<{ month?: string }> }) {
   const ctx = await requireContext();
   const { month } = await searchParams;
-  const ym = /^\d{4}-(0[1-9]|1[0-2])$/.test(month ?? "") ? month! : new Date().toISOString().slice(0, 7);
-  const from = `${ym}-01`;
-  const to = `${shift(ym, 1)}-01`;
+  const ym = /^\d{4}-(0[1-9]|1[0-2])$/.test(month ?? "") ? month! : dubaiDay().slice(0, 7);
+  const from = `${ym}-01T00:00:00+04:00`;
+  const to = `${shift(ym, 1)}-01T00:00:00+04:00`;
   const events = await getCalendar(getSequelize(), ctx, { from, to });
   const byDay = new Map<string, typeof events>();
-  for (const e of events) { const d = e.start.slice(0, 10); byDay.set(d, [...(byDay.get(d) ?? []), e]); }
-  const today = new Date().toISOString().slice(0, 10);
+  for (const e of events) { const d = e.allDay ? e.start.slice(0, 10) : dubaiDay(new Date(e.start)); byDay.set(d, [...(byDay.get(d) ?? []), e]); }
+  const today = dubaiDay();
+  const clock = (s: string) => new Date(Date.parse(s) + DUBAI_OFFSET_MS).toISOString().slice(11, 16);
   return (
     <section className="flex flex-col gap-4">
       <Subscribe />
@@ -43,7 +44,7 @@ export default async function Calendar({ searchParams }: { searchParams: Promise
               {list.map((e) => (
                 <li key={e.id} className="flex items-center gap-2">
                   <span style={{ background: COLOR[e.kind] }} className="inline-block h-2 w-2 shrink-0 rounded-full" aria-label={LABEL[e.kind]} />
-                  <span className="muted w-14 shrink-0 text-xs">{e.allDay ? "all day" : e.start.slice(11, 16)}</span>
+                  <span className="muted w-14 shrink-0 text-xs">{e.allDay ? "all day" : clock(e.start)}</span>
                   {e.link ? <Link className="underline" href={e.link}>{e.title}</Link> : e.title}
                   {e.detail && <span className="muted text-xs">({e.detail})</span>}
                 </li>

@@ -6,6 +6,7 @@ import { getSetting } from "./config";
 import { getMailer } from "./mailer";
 import { notifyInUow } from "./notifications";
 import { Uow, withUow } from "./uow";
+import { dubaiDay } from "./time";
 
 const appUrl = () => (process.env.APP_URL ?? process.env.PUBLIC_BASE_URL ?? "").replace(/\/$/, "");
 const link = (path?: string) => (path && appUrl() ? `\n\nOpen in the CRM: ${appUrl()}${path}` : "");
@@ -79,7 +80,7 @@ export async function dailyDigestSweep(sq: Sequelize, ctx: RequestContext, now =
   return withUow(sq, ctx, async (u) => {
     if (!(await getSetting<boolean>(u.sq, u.tenantId, "notifications.email.daily_digest"))) return 0;
     const day = new Date(now.getTime() + 4 * 3_600_000).toISOString().slice(0, 10);
-    const since = mysqlDate(new Date(now.getTime() - 24 * 3_600_000)), nowS = mysqlDate(now), soon = new Date(now.getTime() + 7 * 86_400_000).toISOString().slice(0, 10), today = now.toISOString().slice(0, 10);
+    const since = mysqlDate(new Date(now.getTime() - 24 * 3_600_000)), nowS = mysqlDate(now), soon = dubaiDay(now.getTime() + 7 * 86_400_000), today = dubaiDay(now);
     const agents = await u.sq.query<{ id: string; email: string }>("SELECT id, email FROM users WHERE tenant_id=:t AND status='active' AND id IN (SELECT DISTINCT assigned_user_id FROM leads WHERE tenant_id=:t AND status='open' AND deleted_at IS NULL AND assigned_user_id IS NOT NULL)", { replacements: { t: ctx.tenantId }, transaction: u.tx, type: QueryTypes.SELECT });
     let sent = 0;
     for (const a of agents) {
