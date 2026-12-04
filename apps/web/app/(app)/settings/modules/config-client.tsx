@@ -8,6 +8,10 @@ import { errMsg, postJson } from "@/lib/client";
 interface Mod { key: string; label: string; group: string; description: string; core: boolean; requires: string[]; enabled: boolean; effective: boolean }
 interface Setting { key: string; label: string; group: string; description: string; type: "boolean" | "number" | "choice" | "text"; value: boolean | number | string; min?: number; max?: number; choices?: string[]; module?: string; maxLength?: number }
 
+const CHOICE_LABEL: Record<string, string> = { none: "No quiet hours", openai: "OpenAI", gemini: "Google Gemini" };
+/** Quiet-hour ranges are stored as "21-8"; other choices have a readable label or are shown as they are. */
+const choiceLabel = (c: string) => CHOICE_LABEL[c] ?? (/^[0-9]+-[0-9]+$/.test(c) ? c.replace("-", ":00 to ") + ":00" : c);
+
 export function ConfigClient({ modules, settings }: { modules: Mod[]; settings: Setting[] }) {
   const router = useRouter();
   const [mods, setMods] = useState(() => Object.fromEntries(modules.map((m) => [m.key, m.enabled])));
@@ -67,7 +71,7 @@ export function ConfigClient({ modules, settings }: { modules: Mod[]; settings: 
               {s.type === "boolean" && <input type="checkbox" className="mt-1 h-4 w-4" checked={!!vals[s.key]} onChange={(e) => setVals({ ...vals, [s.key]: e.target.checked })} />}
               {s.type === "number" && <input className="input w-28" type="number" min={s.min} max={s.max} value={Number(vals[s.key])} onChange={(e) => setVals({ ...vals, [s.key]: Number(e.target.value) })} />}
               {s.type === "text" && <input className="input w-64" type="text" maxLength={s.maxLength} value={String(vals[s.key] ?? "")} onChange={(e) => setVals({ ...vals, [s.key]: e.target.value.trim() === "" ? "" : e.target.value })} />}
-              {s.type === "choice" && <Select className="input w-40" value={String(vals[s.key])} onChange={(e) => setVals({ ...vals, [s.key]: e.target.value })}>{s.choices!.map((c) => <option key={c} value={c}>{c === "none" ? "No quiet hours" : c.replace("-", ":00 to ") + ":00"}</option>)}</Select>}
+              {s.type === "choice" && <Select className="input w-40" value={String(vals[s.key])} onChange={(e) => setVals({ ...vals, [s.key]: e.target.value })}>{s.choices!.map((c) => <option key={c} value={c}>{choiceLabel(c)}</option>)}</Select>}
             </label>
           ))}
           <div><button className="btn" disabled={busy === g} onClick={() => saveSettings(g)}>{busy === g ? "Saving..." : `Save ${g.toLowerCase()}`}</button></div>

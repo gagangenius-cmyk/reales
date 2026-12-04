@@ -3,6 +3,7 @@ import { Op, Sequelize } from "sequelize";
 import { mysqlDate, RequestContext, systemContext } from "@reales/database";
 import { authorize } from "@reales/rbac";
 import { z } from "@reales/validation";
+import { aiStatus, runAi } from "./ai";
 import { meterUsageInUow, remainingQuota } from "./hardening";
 import { sendMessage } from "./messaging";
 import { normalizePhone, normalizeEmail } from "./normalize";
@@ -122,7 +123,31 @@ export const mockAi: AiProvider = {
   },
 };
 let aiProvider: AiProvider = mockAi;
-export const setAiProvider = (p: AiProvider | null) => { aiProvider = p ?? mockAi; };
+let overridden = false;
+export const setAiProvider = (p: AiProvider | null) => { aiProvider = p ?? mockAi; overridden = !!p; };
+
+/** The OpenAI/Gemini gateway as a bot provider. The bot meters tokens and validates the JSON answer itself. */
+export function gatewayBotProvider(sq: Sequelize, tenantId: string): AiProvider {
+  return {
+    code: "gateway",
+    async complete(r) {
+      const out = await runAi(sq, tenantId, {
+        task: "bot", maxTokens: r.maxTokens, temperature: 0.3, json: true,
+        system: `${r.instruction}\n\nYou are a real-estate assistant for a UAE brokerage chatting with a customer. Use only the facts in "context" and "tools"; never invent prices, availability or legal advice. Reply in the customer's language. Answer ONLY with a JSON object {"answer": "..."} of at most 900 characters.`,
+        prompt: JSON.stringify({ customer_message: r.userText, context: r.context, tools: r.toolResults }),
+      });
+      if ("failures" in out) throw new Error(`AI providers failed (${out.failures.join("; ")})`);
+      return { text: out.text, tokensUsed: out.tokens };
+    },
+  };
+}
+
+/** An explicitly set provider (tests) wins; otherwise the real gateway when the workspace has AI on and a key exists; otherwise the mock. */
+async function pickProvider(sq: Sequelize, tenantId: string): Promise<AiProvider> {
+  if (overridden) return aiProvider;
+  return (await aiStatus(sq, tenantId)).available ? gatewayBotProvider(sq, tenantId) : mockAi;
+}
+const providerFor = (sq: Sequelize, tenantId: string): AiProvider => ({ code: "lazy", complete: async (r) => (await pickProvider(sq, tenantId)).complete(r) });
 const AI_OUTPUT = z.object({ answer: z.string().min(1).max(1000) }).strict();
 
 // ---------------------------------------------------------------- bot CRUD
@@ -248,7 +273,8 @@ async function run(u: Uow, s: any, graph: BotGraph, nodeId: string, userText: st
         if (left !== null && left < c.maxTokens) { await fail("monthly AI token quota reached"); break; }
         let res: AiResponse;
         try {
-          res = await aiProvider.complete({ instruction: c.instruction, userText, context: vars, toolResults: await aiTools(u, c.tools ?? [], vars), maxTokens: c.maxTokens });
+          const req: AiRequest = { instruction: c.instruction, userText, context: vars, toolResults: await aiTools(u, c.tools ?? [], vars), maxTokens: c.maxTokens };
+          res = await providerFor(u.sq, u.tenantId).complete(req);
         } catch (e) { await fail((e as Error).message); break; }
         s.set("aiTokensUsed", used + res.tokensUsed);
         await meterUsageInUow(u, "ai_tokens", res.tokensUsed);

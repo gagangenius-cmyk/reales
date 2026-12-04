@@ -9,7 +9,7 @@ import {
 
 const ICONS: Record<string, LucideIcon> = {
   "/notifications": Bell, "/dashboard": LayoutDashboard, "/calendar": CalendarDays, "/tasks": CheckSquare, "/leads": Users, "/contacts": Contact,
-  "/inventory": Building2, "/listings": Home, "/searches": Search, "/valuation": Calculator, "/referrals": Handshake, "/viewings": Eye, "/inbox": Inbox,
+  "/inventory": Building2, "/listings": Home, "/searches": Search, "/valuation": Calculator, "/calculators": Calculator, "/referrals": Handshake, "/viewings": Eye, "/inbox": Inbox,
   "/templates": FileText, "/campaigns": Megaphone, "/broadcasts": Megaphone, "/bots": Bot, "/automation": Workflow, "/deals": FileSignature, "/finance": Wallet,
   "/portfolios": Briefcase, "/leases": KeyRound, "/maintenance": Wrench, "/compliance": ShieldCheck, "/inspections": ClipboardCheck, "/projects": FolderKanban,
   "/organization": Network, "/portal-access": UserCog, "/imports": Upload, "/users": UserCog, "/settings": Settings, "/audit": ScrollText, "/availability": CalendarDays, "/roles": KeyRound, "/insights": BarChart3, "/agents": UserCog, "/commissions": Wallet, "/targets": Target, "/pools": Inbox, "/payouts": Banknote, "/noticeboard": Megaphone, "/support": LifeBuoy, "/lead-sources": PlugZap, "/calls": Phone, "/checklists": ListChecks, "/distribution": Rss, "/website": Globe, "/trash": Trash2, "/hr": UsersRound, "/assistant": Sparkles, "/channels": MessageCircle, "/documents": FolderOpen, "/ledger": BookOpen, "/google": CalendarDays, "/photoshoots": Camera, "/claims": Banknote, "/integrations": PlugZap,

@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { LocationTab } from "./location-tab";
 import { DeleteButton } from "@/components/delete-button";
 import { errMsg, postJson } from "@/lib/client";
+import { useAiAvailable } from "@/components/ai";
 
 type L = any;
 interface Props { l: L; channels: any[]; amenities: { code: string; label: string; group: string }[]; groups: { key: string; label: string }[]; canManage: boolean; canPublish: boolean; site: { slug: string; enabled: boolean } | null }
@@ -43,6 +44,17 @@ export function ListingWorkspace({ l, channels, amenities, groups, canManage, ca
     exclusivity: l.exclusivity ?? "none", agreementStartsOn: l.agreementStartsOn ?? "", agreementExpiresOn: l.agreementExpiresOn ?? "", expiresOn: l.expiresOn ?? "", latitude: l.latitude != null ? String(Number(l.latitude)) : "", longitude: l.longitude != null ? String(Number(l.longitude)) : "",
     videoUrl: l.videoUrl ?? "", virtualTourUrl: l.virtualTourUrl ?? "", featured: !!l.featured,
   });
+  const aiOn = useAiAvailable();
+  const [aiTone, setAiTone] = useState<"professional" | "luxury" | "friendly">("professional");
+  async function aiDraft() {
+    if ((f.title || f.description || f.titleAr || f.descriptionAr) && !confirm("Replace the title and descriptions with an AI draft? Nothing is saved until you press Save.")) return;
+    setBusy(true); setMsg(null);
+    const r = await postJson(`/api/v1/listings/${l.id}/ai-copy`, { tone: aiTone });
+    setBusy(false);
+    if (!r.ok) return bad(errMsg(r));
+    setF((cur) => ({ ...cur, title: r.data.title, description: r.data.description, titleAr: r.data.titleAr, descriptionAr: r.data.descriptionAr }));
+    ok("AI draft filled in English and Arabic. Check every fact, then Save.");
+  }
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => setF({ ...f, [k]: e.target.value });
   const n = (v: string) => (v === "" ? null : Number(v));
   const saveOverview = (e: React.FormEvent) => {
@@ -114,7 +126,8 @@ export function ListingWorkspace({ l, channels, amenities, groups, canManage, ca
         <form onSubmit={saveOverview} className="grid gap-5 lg:grid-cols-[1fr_20rem]">
           <div className="flex flex-col gap-5">
             <section className="card grid gap-4 p-5 sm:grid-cols-2">
-              <h2 className="font-semibold sm:col-span-2">Marketing copy</h2>
+              <div className="flex flex-wrap items-center justify-between gap-2 sm:col-span-2"><h2 className="font-semibold">Marketing copy</h2>
+                {canManage && aiOn && <span className="flex items-center gap-2"><Select className="input w-auto py-1.5 text-sm" aria-label="Tone" value={aiTone} onChange={(e) => setAiTone(e.target.value as typeof aiTone)}><option value="professional">Professional</option><option value="luxury">Luxury</option><option value="friendly">Friendly</option></Select><button type="button" className="btn-ghost text-sm" disabled={busy} onClick={aiDraft}>{busy ? "Working..." : "Draft with AI (EN + AR)"}</button></span>}</div>
               <label className={`${lab} sm:col-span-2`}><span className={cap}>Title</span><input className="input" value={f.title} onChange={set("title")} maxLength={255} disabled={!canManage} /></label>
               <label className={`${lab} sm:col-span-2`}><span className={cap}>Description ({f.description.length} characters)</span><textarea className="input min-h-40" value={f.description} onChange={set("description")} maxLength={10000} disabled={!canManage} /></label>
               <label className={`${lab} sm:col-span-2`}><span className={cap}>Arabic title</span><input className="input" dir="rtl" value={f.titleAr} onChange={set("titleAr")} maxLength={255} disabled={!canManage} /></label>

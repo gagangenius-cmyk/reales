@@ -29,7 +29,7 @@ export default async function Conversation({ params }: { params: Promise<{ id: s
         ))}
         {c.messages.length === 0 && <p className="muted">No messages yet.</p>}
       </div>
-      {canSend && <ReplyForm contactId={c.contactId} channel={c.channel} />}
+      {canSend && <ReplyForm contactId={c.contactId} channel={c.channel} conversationId={c.id} />}
     </section>
   );
 }

@@ -4,7 +4,7 @@ import type { Sequelize } from "sequelize";
 import { ZodError, ZodTypeAny, z } from "zod";
 import { AuthError, resolveRequestContext } from "@reales/auth";
 import { getSequelize, RequestContext, TenantViolationError } from "@reales/database";
-import { isModuleOn, moduleForApi, BotInvalidError, ConflictError, TokenError, ProviderNotAllowedError, SsoError, DealBlockedError, DocumentIntegrityError, DuplicateContactError, IdempotencyError, LeaseNotActivatableError, ListingNotPublishableError, NotFoundError, MissingVariableError, QuotaExceededError, TemplateInvalidError, UploadRejectedError, WorkflowInvalidError, withIdempotency } from "@reales/domain";
+import { AiUnavailableError, isModuleOn, moduleForApi, BotInvalidError, ConflictError, TokenError, ProviderNotAllowedError, SsoError, DealBlockedError, DocumentIntegrityError, DuplicateContactError, IdempotencyError, LeaseNotActivatableError, ListingNotPublishableError, NotFoundError, MissingVariableError, QuotaExceededError, TemplateInvalidError, UploadRejectedError, WorkflowInvalidError, withIdempotency } from "@reales/domain";
 import { logger, runWithCorrelation } from "@reales/observability";
 import { ForbiddenError } from "@reales/rbac";
 import { rateLimit } from "./rate-limit";
@@ -77,6 +77,8 @@ export function errorResponse(e: unknown, correlationId: string): NextResponse {
   if (e instanceof ForbiddenError) return body(403, "forbidden", e.message);
   if (e instanceof NotFoundError) return body(404, "not_found", e.message);
   if (e instanceof DuplicateContactError) return body(409, "duplicate_contact", e.message, { matchCount: e.matchCount, matches: e.visibleMatches });
+  if (e instanceof AiUnavailableError) return body(503, "ai_unavailable", e.message);
+  if (e instanceof RangeError) return body(422, "invalid_input", e.message);
   if (e instanceof ConflictError) return body(409, "conflict", e.message);
   if (e instanceof ListingNotPublishableError) return body(422, "listing_not_publishable", e.message, { evaluation: e.evaluation });
   if (e instanceof QuotaExceededError) return body(402, "quota_exceeded", e.message);

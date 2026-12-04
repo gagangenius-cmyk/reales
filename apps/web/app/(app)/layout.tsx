@@ -50,6 +50,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     { href: "/website", label: "Public website", show: hasPermission(ctx, "site.manage") },
     { href: "/searches", label: "Saved searches", show: hasPermission(ctx, "match.read") },
     { href: "/valuation", label: "Valuation", show: hasPermission(ctx, "valuation.run") },
+    { href: "/calculators", label: "UAE calculators", show: true },
     { href: "/referrals", label: "Referrals", show: hasPermission(ctx, "referral.read") },
     { href: "/pools", label: "Lead pools", show: hasPermission(ctx, "pool.claim") || hasPermission(ctx, "pool.manage") },
     { href: "/calls", label: "Calls", show: hasPermission(ctx, "call.read") || hasPermission(ctx, "call.log") },
@@ -90,7 +91,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     { href: "/audit", label: "Audit log", show: hasPermission(ctx, "audit.read") },
   ].filter((n) => n.show && modOn(n.href));
   const byHref = new Map(flat.map((n) => [n.href, n]));
-  const groupDefs: Record<string, string[]> = {"Overview": ["/dashboard", "/assistant", "/insights", "/noticeboard", "/support", "/notifications", "/calendar", "/google", "/tasks"], "Sales": ["/leads", "/documents", "/pools", "/calls", "/contacts", "/viewings", "/availability", "/deals", "/targets", "/checklists", "/searches", "/referrals", "/valuation"], "Inventory": ["/inventory", "/listings", "/distribution", "/website", "/photoshoots", "/projects"], "Marketing": ["/inbox", "/channels", "/lead-sources", "/templates", "/campaigns", "/bots", "/automation"], "People": ["/hr"], "Property management": ["/portfolios", "/leases", "/maintenance", "/inspections"], "Finance": ["/finance", "/ledger", "/commissions", "/payouts", "/claims", "/agents"], "Compliance": ["/compliance"], "Administration": ["/organization", "/users", "/roles", "/portal-access", "/imports", "/settings", "/settings/modules", "/integrations", "/trash", "/audit"]};
+  const groupDefs: Record<string, string[]> = {"Overview": ["/dashboard", "/assistant", "/insights", "/noticeboard", "/support", "/notifications", "/calendar", "/google", "/tasks"], "Sales": ["/leads", "/documents", "/pools", "/calls", "/contacts", "/viewings", "/availability", "/deals", "/targets", "/checklists", "/searches", "/referrals", "/valuation", "/calculators"], "Inventory": ["/inventory", "/listings", "/distribution", "/website", "/photoshoots", "/projects"], "Marketing": ["/inbox", "/channels", "/lead-sources", "/templates", "/campaigns", "/bots", "/automation"], "People": ["/hr"], "Property management": ["/portfolios", "/leases", "/maintenance", "/inspections"], "Finance": ["/finance", "/ledger", "/commissions", "/payouts", "/claims", "/agents"], "Compliance": ["/compliance"], "Administration": ["/organization", "/users", "/roles", "/portal-access", "/imports", "/settings", "/settings/modules", "/integrations", "/trash", "/audit"]};
   const groups = Object.entries(groupDefs).map(([title, hrefs]) => ({
     title: translate(lang, title),
     items: hrefs.map((h) => byHref.get(h)).filter((n): n is NonNullable<typeof n> => !!n).map((n) => ({ href: n.href, label: translate(lang, n.href === "/notifications" ? "Notifications" : n.label), count: n.href === "/notifications" ? unread : undefined })),

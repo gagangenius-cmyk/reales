@@ -441,3 +441,35 @@ Still open for the UAE market:
 - The seeded DLD, ADREC and ADGM rules and the Ejari and Tawtheeq lease rules are marked illustrative and need sign-off by a UAE compliance specialist. There is no Sharjah, Ajman or RAK jurisdiction yet.
 - Live providers (WhatsApp, SMS, e-mail, e-signature, payment gateway, sanctions/PEP screening, Bayut/Property Finder API, LLM) are adapters and mocks only.
 - `tests/contact-merge` timed out once (130 s against a 90 s limit) when run in a batch on a loaded laptop. It passes alone in 6 s.
+
+## AI assistance (OpenAI + Gemini) and UAE calculators (no migration)
+
+- `packages/domain/src/ai.ts`: one gateway for every model call, over OpenAI (chat completions) and Google Gemini (generateContent) with plain `fetch`, no SDK.
+  Off unless the workspace setting `ai.enabled` is on AND the server has `OPENAI_API_KEY` and/or `GEMINI_API_KEY`. `ai.provider` picks the first
+  provider; the other is the fallback. Phones, e-mails, Emirates ID, IBANs and document numbers are masked before sending unless
+  `ai.allow_personal_data` is on (PDPL: a deliberate controller decision). Every call is audited (`ai.completion` / `ai.failed`: task, provider,
+  model, tokens; never the prompt or answer). Output tokens are capped at 2,000 per call.
+- `ai-features.ts`:
+  - `draftListingCopy`: English and Arabic title and description from the listing's own facts, in a professional, luxury or friendly tone.
+    Needs `listing.manage`. Nothing is saved; the agent reviews the draft and saves through the normal edit, so the publication gate still applies.
+    A draft that contains a figure above 10 that is not in the listing's facts is refused (no invented sizes, prices or distances).
+  - `translateText`: English to Arabic and back.
+  - `suggestReply`: the next inbox reply, in the customer's language. Needs `inbox.send`, is scope-checked, and sends nothing.
+- The chatbot's `bot.ai_answer` step uses the gateway when AI is available, and the mock provider otherwise.
+- `uae-calculators.ts` (pure functions):
+  - Dubai cost to buy: DLD 4%, admin or Oqood fee, trustee fee, agency commission and mortgage costs, with VAT.
+  - Mortgage: Central Bank LTV bands, 25-year cap and the 50% debt-burden check.
+  - Golden Visa: the AED 2M property threshold.
+  - Dubai rent increase: Decree 43/2013 bands.
+  - The fees are the commonly published defaults and every one can be overridden.
+- API:
+  - `POST /listings/:id/ai-copy`, `POST /ai/translate`, `GET /ai/status` and `POST /conversations/:id/suggest-reply`, rate-limited.
+  - `POST /calculators/{buy-cost,mortgage,golden-visa,rent-increase}`.
+  - Errors: AI unavailable returns 503 `ai_unavailable`; bad calculator input returns 422.
+- UI:
+  - "Draft with AI (EN + AR)" on the listing overview.
+  - "Suggest reply (AI)" in the inbox.
+  - A UAE calculators page with the translate helper.
+  - The AI settings group in Settings > Modules.
+  - Every AI button is hidden when AI is unavailable.
+- Tests: `tests/unit/uae-calculators.test.ts` (calculators, masking, numbers) and `tests/ai.test.ts` (on/off, provider order, fallback, masking, listing draft, invented-figure guard) with a fake HTTP client.

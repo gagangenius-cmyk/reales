@@ -12,6 +12,7 @@ import { dubaiDay } from "./time";
 
 export const LISTING_SCOPE: ScopeColumns = { owner: "agentUserId", branch: "branchId", project: "projectId" };
 const ref = (l: any) => ({ ownerUserId: l.get("agentUserId"), branchId: l.get("branchId"), projectId: l.get("projectId") });
+export const listingRef = ref;
 
 export interface ListingIssue { code: string; message: string }
 export interface ListingEvaluation { publishable: boolean; issues: ListingIssue[]; jurisdiction: string; ruleVersion: number | null }
@@ -81,7 +82,7 @@ export async function evaluateListing(u: Uow, listing: any, now = new Date()): P
   return { publishable: issues.length === 0, issues, jurisdiction, ruleVersion: rule.ruleVersion };
 }
 
-async function scopedListing(u: Uow, ctx: RequestContext, id: string) {
+export async function scopedListing(u: Uow, ctx: RequestContext, id: string) {
   const scope = await scopeWhere(u, ctx, "listing.read", LISTING_SCOPE);
   const l: any = await u.repo("Listing").findOne({ where: { [Op.and]: [{ id }, scope] }, transaction: u.tx });
   if (!l) throw new NotFoundError("Listing");
